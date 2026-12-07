@@ -388,13 +388,14 @@ fn insights(app: &mut WordApp, ui: &mut Ui) {
                     ui.label(egui::RichText::new(g["label"].as_str().unwrap_or("")).weak());
                 });
             }
+            let has_cjk = report.get("cjk").filter(|v| !v.is_null()).is_some();
             if let Some(c) = report.get("cjk").filter(|v| !v.is_null()) {
                 ui.horizontal(|ui| {
                     ui.label(egui::RichText::new(format!("{:.1} chars/sentence", c["score"].as_f64().unwrap_or(0.0))).font(semibold(14.0)));
                     ui.label(egui::RichText::new(c["label"].as_str().unwrap_or("")).weak());
                 });
             }
-            if flesch.is_none() && grade.is_none() {
+            if flesch.is_none() && grade.is_none() && !has_cjk {
                 ui.label(egui::RichText::new(tl!("Not enough text for readability grades.")).weak());
             }
             ui.label(egui::RichText::new(format!("avg sentence: {} words / {} chars", fmt_num(&report["avg_sentence_words"]), fmt_num(&report["avg_sentence_chars"])))

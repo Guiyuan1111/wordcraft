@@ -10,7 +10,7 @@ nothing below `engine`).
 - **Desktop app** — Review › Proofing › **Writing Insights** opens the side panel. The panel
   refreshes itself whenever the document changes (the report is cached against the document
   revision, so scrolling and selecting never recompute it).
-- **CLI** — `wordcraft-cli insights <file> [--json] [--notes]` prints the report as text or JSON.
+- **CLI** — `wordcraft-cli insights <file> [--json] [--notes] [--format text|markdown|html] [--out <file>]` prints the report or writes it to a file.
 - **Command bus** — the `review.insights` command (`{"includeTextBoxes": true|false}`) returns the
   report as JSON, with every finding annotated `pos: {story, path, off}` for jump-to-source.
 - **MCP** — `review.insights` is exposed like every other command.
