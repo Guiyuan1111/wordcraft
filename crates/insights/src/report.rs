@@ -338,6 +338,75 @@ fn truncate(s: &str, n: usize) -> String {
     format!("{cut}…")
 }
 
+/// A standalone HTML document version of the report: inline styles and no external assets, so
+/// the file renders the same opened from disk, attached to an email or served by anything.
+pub fn to_html(r: &InsightsReport) -> String {
+    let mut s = String::new();
+    let _ = writeln!(s, "<!doctype html>");
+    let _ = writeln!(s, "<html lang=\"en\">");
+    let _ = writeln!(s, "<meta charset=\"utf-8\">");
+    let _ = writeln!(s, "<title>Writing Insights</title>");
+    let _ = writeln!(s, "<style>");
+    let _ = writeln!(s, "  body {{ font-family: system-ui, 'Segoe UI', 'Microsoft YaHei', sans-serif; max-width: 52rem; margin: 2rem auto; padding: 0 1rem; color: #222; }}");
+    let _ = writeln!(s, "  table {{ border-collapse: collapse; }}");
+    let _ = writeln!(s, "  th, td {{ border: 1px solid #ccc; padding: 0.3rem 0.7rem; text-align: left; }}");
+    let _ = writeln!(s, "  h1 {{ font-size: 1.5rem; }}");
+    let _ = writeln!(s, "  h2 {{ font-size: 1.15rem; margin-top: 2rem; }}");
+    let _ = writeln!(s, "</style>");
+    let _ = writeln!(s, "<h1>Writing Insights</h1>");
+    let _ = writeln!(s, "<table>");
+    let _ = writeln!(s, "<tr><th>Metric</th><th>Value</th></tr>");
+    let _ = writeln!(s, "<tr><td>Words</td><td>{}</td></tr>", r.words);
+    let _ = writeln!(s, "<tr><td>Characters</td><td>{}</td></tr>", r.characters);
+    let _ = writeln!(s, "<tr><td>Sentences</td><td>{}</td></tr>", r.sentences);
+    let _ = writeln!(s, "<tr><td>Paragraphs</td><td>{}</td></tr>", r.paragraphs);
+    let _ = writeln!(
+        s,
+        "<tr><td>Avg sentence</td><td>{:.1} words / {:.1} chars</td></tr>",
+        r.avg_sentence_words, r.avg_sentence_chars
+    );
+    let _ = writeln!(s, "<tr><td>Reading time</td><td>~{:.1} min</td></tr>", r.reading_minutes);
+    if let Some(f) = r.readability.flesch {
+        let _ = writeln!(s, "<tr><td>Flesch</td><td>{:.0} ({})</td></tr>", f, metrics::flesch_label(f));
+    }
+    if let Some((grade, label)) = metrics::grade_band(&r.readability) {
+        let _ = writeln!(s, "<tr><td>Grade</td><td>~{:.1} ({})</td></tr>", grade, label);
+    }
+    if let Some(c) = &r.cjk {
+        let _ = writeln!(s, "<tr><td>CJK band</td><td>{} ({:.1} chars/sentence)</td></tr>", c.label, c.score);
+    }
+    let _ = writeln!(s, "</table>");
+    if !r.finding_counts.is_empty() {
+        let _ = writeln!(s, "<h2>Issues</h2>");
+        for (k, n) in &r.finding_counts {
+            let _ = writeln!(s, "<h3>{k:?} ({n})</h3>");
+            let _ = writeln!(s, "<ul>");
+            for f in r.findings.iter().filter(|f| f.kind == *k) {
+                let _ = writeln!(s, "<li>{}</li>", f.message);
+            }
+            let _ = writeln!(s, "</ul>");
+        }
+    }
+    if !r.longest_sentences.is_empty() {
+        let _ = writeln!(s, "<h2>Longest sentences</h2>");
+        let _ = writeln!(s, "<ul>");
+        for sref in &r.longest_sentences {
+            let _ = writeln!(s, "<li>{} words: “{}…”</li>", sref.words, truncate(&sref.snippet, 60));
+        }
+        let _ = writeln!(s, "</ul>");
+    }
+    if !r.top_words.is_empty() {
+        let _ = writeln!(s, "<h2>Top words</h2>");
+        let _ = writeln!(
+            s,
+            "<p>{}</p>",
+            r.top_words.iter().map(|w| format!("{} ({})", w.word, w.count)).collect::<Vec<_>>().join(" · ")
+        );
+    }
+    let _ = writeln!(s, "</html>");
+    s
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -350,6 +419,20 @@ mod tests {
         assert!(r.findings.is_empty());
         let _ = to_text(&r);
         let _ = to_markdown(&r);
+        let _ = to_html(&r);
+    }
+
+    #[test]
+    fn html_renderer_includes_key_facts() {
+        let paras = vec![ParaText {
+            path: vec![0],
+            text: "Due to the fact that the report was written by the committee, it was long.".into(),
+        }];
+        let r = build(&paras, &[]);
+        let html = to_html(&r);
+        assert!(html.contains("charset=\"utf-8\""), "a standalone document names its encoding");
+        assert!(html.contains(&format!("Words</td><td>{}</td>", r.words)), "headline numbers render");
+        assert!(html.contains("Wordy phrase"), "issue messages render");
     }
 
     #[test]
