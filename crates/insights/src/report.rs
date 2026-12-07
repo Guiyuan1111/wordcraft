@@ -83,6 +83,8 @@ pub struct InsightsReport {
     pub flesch: Option<Headline>,
     /// The school-grade band the text roughly needs, averaged over the grade-style metrics.
     pub grade: Option<Headline>,
+    /// CJK-dominant texts get a length-based band instead of Latin grades.
+    pub cjk: Option<Headline>,
     /// Sentence lengths in words, in document order (the UI draws its histogram from this).
     pub sentence_lengths: Vec<usize>,
     /// The five longest sentences, longest first, with jump positions.
@@ -157,6 +159,7 @@ pub fn build(body: &[ParaText], extra: &[ParaText]) -> InsightsReport {
         readability.flesch.map(|f| Headline { score: f, label: metrics::flesch_label(f).into() });
     let grade =
         metrics::grade_band(&readability).map(|(g, l)| Headline { score: g, label: l.into() });
+    let cjk = metrics::cjk_grade(&all_stats, script);
 
     InsightsReport {
         words,
@@ -174,6 +177,7 @@ pub fn build(body: &[ParaText], extra: &[ParaText]) -> InsightsReport {
         readability,
         flesch,
         grade,
+        cjk,
         sentence_lengths,
         longest_sentences: longest,
         histogram,
@@ -272,6 +276,9 @@ pub fn to_text(r: &InsightsReport) -> String {
     if let Some((grade, label)) = metrics::grade_band(&r.readability) {
         let _ = writeln!(s, "grade level ~{:.1} ({})", grade, label);
     }
+    if let Some(c) = &r.cjk {
+        let _ = writeln!(s, "cjk band: {} ({:.1} chars/sentence)", c.label, c.score);
+    }
     let _ = writeln!(s, "issues: {}", r.finding_counts.iter().map(|(k, n)| format!("{k:?} {n}")).collect::<Vec<_>>().join(", "));
     for f in r.findings.iter().take(20) {
         let _ = writeln!(s, "  [path {:?} @{}..{}] {}", f.path, f.start, f.end, f.message);
@@ -296,6 +303,9 @@ pub fn to_markdown(r: &InsightsReport) -> String {
     }
     if let Some((grade, label)) = metrics::grade_band(&r.readability) {
         let _ = writeln!(s, "| Grade level | ~{:.1} ({}) |", grade, label);
+    }
+    if let Some(c) = &r.cjk {
+        let _ = writeln!(s, "| CJK band | {} ({:.1} chars/sentence) |", c.label, c.score);
     }
     if !r.finding_counts.is_empty() {
         let _ = writeln!(s, "\n## Issues\n");

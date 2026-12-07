@@ -129,6 +129,23 @@ pub fn averages(stats: &TextStats) -> (f32, f32) {
     (words, chars)
 }
 
+/// CJK-dominant documents get a readability band from the Chinese style-guide length
+/// measure: average non-whitespace characters per sentence. `None` for any other script (the
+/// Latin formulas cover those) or for texts too short to average (fewer than three sentences).
+pub fn cjk_grade(stats: &TextStats, script: Script) -> Option<crate::report::Headline> {
+    if script != Script::Cjk || stats.sentences.len() < 3 {
+        return None;
+    }
+    let chars = averages(stats).1;
+    let label = match chars {
+        c if c <= 20.0 => "Easy read · short sentences",
+        c if c <= 35.0 => "Moderate · general audience",
+        c if c <= 50.0 => "Dense · high-school level",
+        _ => "Heavy · academic/professional",
+    };
+    Some(crate::report::Headline { score: chars, label: label.into() })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -155,5 +172,33 @@ mod tests {
     fn cjk_text_gets_no_latin_grades() {
         let r = evaluate(&TextStats::compute("这是一个测试。句子很短。可读性分析对中文文档不套用拉丁公式。"));
         assert_eq!(r.flesch, None);
+    }
+
+    #[test]
+    fn cjk_grade_bands_by_chars_per_sentence() {
+        // Three short sentences: ~10.3 non-whitespace chars each — the easy band.
+        let stats = TextStats::compute("这是一个测试。句子很短。可读性分析对中文文档不套用拉丁公式。");
+        assert_eq!(cjk_grade(&stats, Script::Latin), None, "the band is CJK-only");
+        let b = cjk_grade(&stats, Script::Cjk).unwrap_or_default();
+        assert_eq!(b.label, "Easy read · short sentences");
+        // 7 + 5 + 18 non-whitespace chars over 3 sentences: exactly 10.0.
+        assert!((b.score - 10.0).abs() < 0.01, "avg chars/sentence, got {}", b.score);
+        assert_eq!(cjk_grade(&TextStats::compute("太短。"), Script::Cjk), None, "needs 3+ sentences");
+    }
+
+    #[test]
+    fn dense_cjk_text_lands_in_a_heavier_band() {
+        let long_sentence = "这一段文字足够长，用来撑起一个超出轻松档位的平均句长，让分档结果落到更高的档上去。";
+        let text = format!("{long_sentence}{long_sentence}{long_sentence}");
+        let stats = TextStats::compute(&text);
+        let b = cjk_grade(&stats, Script::Cjk).unwrap_or_default();
+        assert!(b.label != "Easy read · short sentences", "long sentences, got {}", b.label);
+        assert!(b.score > 20.0, "avg chars/sentence, got {}", b.score);
+    }
+
+    #[test]
+    fn english_text_gets_no_cjk_band() {
+        let stats = TextStats::compute("The cat sat on the mat. It saw a bird. The bird flew away.");
+        assert_eq!(cjk_grade(&stats, Script::Latin), None);
     }
 }
