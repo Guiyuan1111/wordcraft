@@ -14,6 +14,7 @@
 //!   4. 跨页：分页器（lib.rs 的 place_table）把整行搬页，或在行内按行拆分（`split_row`）；
 //!      “标题行跨页重复”由分页器按行属性 `row.props.header` 完成，本文件的
 //!      `t.props.look.header_row` 只是表格样式的“标题行”条件格式选项，二者不是一回事。
+//!
 //! 表格样式条件格式：`region_of` 算出单元格的六区位（标题行/末行/首列/末列/隔行条纹/隔列条纹），
 //! 决定底纹（fill 叠加）与字符格式（`region_text` 生成 CellText）；边框按 `region_borders`
 //! 叠加（ECMA-376 §17.7.6，后叠加者胜）。
@@ -1215,6 +1216,7 @@ fn is_automatic(t: &Table) -> bool {
 ///   between narrowest and widest in proportion to how much each can give.
 /// - Otherwise the grid stands, but no column is narrower than its longest word: the columns with
 ///   room to spare give up the difference.
+///
 /// Word 式 autofit（tblLayout 非 fixed 时按内容调整列宽），就地修改 grid：
 ///   1) 完全自动宽（表格与所有单元格都未声明宽度）：与 [`autofit_widths`] 同算法——
 ///      放得下全取最宽；否则按 (avail−Σmin)/(Σmax−Σmin) 比例在最窄与最宽间折中；

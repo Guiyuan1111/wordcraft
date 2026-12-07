@@ -13,6 +13,7 @@
 //!   4. 公式：equation_geom 定位行内公式对象的绘制位置（页、左缘 x、基线），
 //!      equation_hit 把点换算成公式内部的光标位置（MathPos）；两者配合 math.rs 的
 //!      MathLayout（slot 表）完成公式的点选与光标绘制。
+//!
 //! 坐标约定：除特别说明外均为页面坐标（pt）。竖排文字的行在自身坐标系里仍是“横排”的，
 //! 命中前后经 unturn_point / turn_rect 在页面坐标系与行坐标系之间换算。
 
@@ -267,6 +268,7 @@ impl DocLayout {
     ///   2. 否则收集该 story 的全部正立行，用 score（垂直距离×4 + 水平距离，带 4pt
     ///      水平容差）打分取最近的一行；
     ///   3. 行内用 off_at_x 把 x 折算成字节偏移（双向行在其可达偏移集合里取最近）。
+    ///
     /// 对象与文本框不在这里判定：调用方先用 story_at 确定文字流（文本框区域会接管），
     /// 再对本函数做行级命中。
     pub fn hit(&self, page: usize, x: f32, y: f32, story: StoryRef) -> Option<Pos> {
@@ -557,6 +559,7 @@ impl DocLayout {
     ///     （RTL 段落画在行尾左侧）；
     ///   - 纯 LTR 行：x0/x_of(from)、x1/x_of(to)；b 停在本行 stop 之前但选区还继续时，
     ///     把 x1 收到 stop（不高亮悬挂空格之后）；空矩形跳过（段落标记情形除外）。
+    ///
     ///   矩形先在行自身坐标系里生成，再 turn_rect 转到页面（竖排文字）。
     pub fn selection_rects(&self, doc: &Document, a: &Pos, b: &Pos, page_hint: usize) -> Vec<(usize, Rect)> {
         let (a, b) = if a <= b { (a, b) } else { (b, a) };

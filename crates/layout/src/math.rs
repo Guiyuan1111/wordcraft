@@ -18,6 +18,7 @@
 //!      光标与命中测试。
 //!   4. 产出 MathLayout：绝对定位的绘制项 MItem（x 向右、y 自基线向上）、宽度与上下
 //!      伸展、光标槽位表。
+//!
 //! 要点一（stretchy 伸展）：MathVariants 表给每个可伸字符两张表——尺寸变体 variants 与
 //! 部件表 parts（GlyphPart：首端/尾端连接件长度、整字宽、是否延伸件）。stretch 先挑第一个
 //! 够高的尺寸变体；不够高且部件齐全时做"拼接"：固定件 + 延伸件×重复次数 − 相邻件最小
@@ -828,6 +829,7 @@ impl Ctx {
     ///   原子；非字面的 `-`/`*`/`'` 换成数学减号/星号/撇号；
     /// - `&`（非字面）产生对齐段 Align；空格与函数应用符等不可见字符产出透明原子
     ///   （不参与字距，但保留光标槽位）。
+    ///
     /// 字号取 run 自带 size（滤掉非有限值）否则基准字号，再乘层级缩放。
     fn run_atoms(&self, r: &MRun, st: St, u0: usize, path: &[(usize, usize)]) -> Vec<RunPart> {
         let mut out = Vec::new();
