@@ -31,6 +31,9 @@ fn cjk_document_uses_character_measures() {
     assert_eq!(r.script, metrics::Script::Cjk);
     assert!(r.readability.flesch.is_none());
     assert!(r.avg_sentence_chars > 0.0);
+    let cjk = r.cjk.clone().unwrap_or_default();
+    assert!(!cjk.label.is_empty(), "CJK documents get a length-based band");
+    assert!((cjk.score - r.avg_sentence_chars).abs() < 0.01, "the band score is the sentence average");
 }
 
 #[test]
