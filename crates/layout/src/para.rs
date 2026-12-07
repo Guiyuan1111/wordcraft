@@ -1212,7 +1212,7 @@ pub fn layout_para(p: &Paragraph, env: &ParaEnv) -> ParaLayout {
 /// then default stops.
 /// 【中文标注】求 x 之后的下一个制表位（栏坐标系）。优先级：段落显式制表位（取 x 右侧最近的）
 /// > 悬挂缩进产生的隐式制表位 > 默认制表距（default_tab，2 字符兜底 36pt，Word 默认 0.5"）。
-/// +0.01 是浮点容差：恰好停在制表位上的 x 不会再命中同一个制表位。
+/// > +0.01 是浮点容差：恰好停在制表位上的 x 不会再命中同一个制表位。
 fn next_tab(x: f32, tabs: &[TabStop], default_tab: f32, hanging_at: Option<f32>) -> TabStop {
     let mut best: Option<TabStop> = tabs.iter().copied().filter(|t| t.pos > x + 0.01).min_by(|a, b| a.pos.total_cmp(&b.pos));
     // 悬挂缩进位置是隐式的左对齐制表位（比显式位更靠左时优先）。
