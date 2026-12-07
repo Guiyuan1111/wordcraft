@@ -388,6 +388,12 @@ fn insights(app: &mut WordApp, ui: &mut Ui) {
                     ui.label(egui::RichText::new(g["label"].as_str().unwrap_or("")).weak());
                 });
             }
+            if let Some(c) = report.get("cjk").filter(|v| !v.is_null()) {
+                ui.horizontal(|ui| {
+                    ui.label(egui::RichText::new(format!("{:.1} chars/sentence", c["score"].as_f64().unwrap_or(0.0))).font(semibold(14.0)));
+                    ui.label(egui::RichText::new(c["label"].as_str().unwrap_or("")).weak());
+                });
+            }
             if flesch.is_none() && grade.is_none() {
                 ui.label(egui::RichText::new(tl!("Not enough text for readability grades.")).weak());
             }
@@ -451,6 +457,8 @@ fn insights(app: &mut WordApp, ui: &mut Ui) {
                 ("fillerAdverb", "Filler adverbs", t.orange),
                 ("repeatedWord", "Repeated words", t.red),
                 ("repeatedStart", "Repeated sentence starts", t.accent),
+                ("weaselPhrase", "Vague phrases", t.orange),
+                ("longParagraph", "Long paragraphs", t.red),
             ] {
                 let items: Vec<&Value> = findings.iter().filter(|f| f["kind"].as_str() == Some(kind)).collect();
                 if items.is_empty() {
