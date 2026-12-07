@@ -50,10 +50,17 @@ def join_soft_wraps(text: str) -> str:
             continue
         # Blockquote lazy continuation: a `> …` line joins the previous `> …` line (the
         # continuation's marker is dropped), so bold/code spans spanning wrapped lines work.
-        if not in_code and line.startswith('>') and out and out[-1].startswith('>'):
-            prev = out[-1]
+        # A bare `>` is an explicit paragraph break inside the quote and blocks merging.
+        if not in_code and line.startswith('>'):
             cont = line[1:].lstrip()
-            out[-1] = prev + (' ' if _needs_space(prev, cont) else '') + cont
+            if not cont:
+                out.append('>')
+                continue
+            if out and out[-1].startswith('> ') and out[-1] != '>':
+                prev = out[-1]
+                out[-1] = prev + (' ' if _needs_space(prev, cont) else '') + cont
+                continue
+            out.append('> ' + cont)
             continue
         if in_code or STRUCT.match(line):
             out.append(line)
@@ -163,6 +170,8 @@ def render(doc, path, top_heading=1):
                 doc.add_picture(os.path.join(base, img.group(1)), width=Cm(15.5))
                 doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
             continue
+        if line == '>':
+            continue  # explicit paragraph break inside a blockquote
         if line.startswith('> '):
             p = doc.add_paragraph()
             p.paragraph_format.left_indent = Cm(0.6)
