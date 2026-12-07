@@ -45,3 +45,27 @@ dominates, the Latin formulas return nothing rather than a nonsense grade.
   full path (`[block, row, cell, paragraph]`), and jumps correctly. Notes and text boxes add to
   the counts (`--notes`) but never to findings or jump targets, since only the body has stable
   paths.
+
+## 0.7.0 additions
+
+- **CJK readability band.** CJK-dominant documents (three or more sentences) get a length-based
+  band from the measure Chinese style guides use — average non-whitespace characters per
+  sentence: ≤20 "Easy read · short sentences", ≤35 "Moderate · general audience", ≤50
+  "Dense · high-school level", otherwise "Heavy · academic/professional". It fills the report's
+  `cjk` field (the Latin `grade` stays `None` for these documents), shows in the panel's
+  Readability section, and renders as a `CJK band` row in every output format.
+- **Two new detectors.** Long paragraphs (above 150 words when Latin-dominant, above 320
+  non-whitespace characters when CJK-dominant) are flagged with their full range; vague
+  attributions — "studies show", "it is widely known" and seven more English phrases, plus
+  twelve Chinese ones ("有关部门", "据统计", "众所周知", …) — are reported per occurrence with
+  the suggestion "Attribute the claim or drop it". The Issues list now has eight kinds.
+- **HTML export and CLI `--out`/`--format`.** `report::to_html` renders a standalone document
+  (inline styles, system-ui/'Segoe UI'/'Microsoft YaHei' font stack, no external assets). The
+  CLI writes the rendered report to a file with `--out` or to stdout without it:
+
+  ```sh
+  wordcraft-cli insights report.docx --format html --out report.html   # standalone page
+  wordcraft-cli insights report.docx --format markdown                  # to stdout
+  ```
+
+  `--format` takes `text` (default), `markdown` or `html`; `--json` still prints the raw report.
