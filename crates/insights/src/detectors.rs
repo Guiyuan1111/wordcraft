@@ -2,8 +2,8 @@
 //!
 //! Every finding carries the byte range of the offending text inside its paragraph, so the
 //! engine command can turn it into a document position and the UI can jump there. The rules are
-//! deliberately conservative (fewer false positives beats exhaustive detection) and only cover
-//! English prose; CJK documents get the long-sentence check on character counts.
+//! deliberately conservative (fewer false positives beats exhaustive detection); English prose
+//! gets the full set of checks, CJK prose the length rules and the vague-phrase list.
 
 use crate::stats::{self, TextStats};
 
@@ -23,6 +23,10 @@ pub enum FindingKind {
     RepeatedWord,
     /// Several sentences in a row starting with the same word.
     RepeatedStart,
+    /// A paragraph well past a comfortable length.
+    LongParagraph,
+    /// A claim with no named source ("studies show", "有关部门").
+    WeaselPhrase,
 }
 
 /// One detected issue, anchored in its paragraph.
@@ -45,6 +49,10 @@ pub struct Finding {
 const MAX_SENTENCE_WORDS: usize = 45;
 /// CJK sentences above this many characters are flagged (Chinese editors' rule of thumb).
 const MAX_SENTENCE_CJK_CHARS: usize = 70;
+/// Latin-dominant paragraphs above this many tokens are flagged.
+const MAX_PARA_WORDS: usize = 150;
+/// CJK-dominant paragraphs above this many characters are flagged.
+const MAX_PARA_CJK_CHARS: usize = 320;
 /// How far past a be-verb a participle may sit for a passive match.
 const PASSIVE_WINDOW: usize = 3;
 /// How many consecutive same-word sentence starts it takes to flag.
@@ -113,9 +121,40 @@ const WORDY_PHRASES: &[(&str, &str)] = &[
     ("end result", "result"),
 ];
 
+/// English claims with no named source, matched as token sequences. The second column is unused
+/// (the vague-phrase suggestion is fixed); the table shape keeps the shared matcher happy.
+const WEASEL_EN_PHRASES: &[(&str, &str)] = &[
+    ("some say", ""),
+    ("it is believed", ""),
+    ("studies show", ""),
+    ("experts claim", ""),
+    ("it is said", ""),
+    ("researchers believe", ""),
+    ("many people say", ""),
+    ("it is widely known", ""),
+];
+
+/// Chinese vague attributions (新闻写作的“模糊来源”措辞), matched as raw substrings. No entry is
+/// a substring of another, so one occurrence can never yield two findings.
+const WEASEL_CN_PHRASES: &[&str] = &[
+    "有关部门",
+    "相关人士",
+    "据统计",
+    "众所周知",
+    "各种各样",
+    "一定程度上",
+    "某种程度上",
+    "一般来说",
+    "据不完全统计",
+    "专家表示",
+    "业内普遍",
+    "相关研究",
+];
+
 /// Run every detector over one paragraph. `stats` comes from [`TextStats::compute`] so the
-/// paragraph's statistics and findings share one segmentation.
-pub fn detect(_text: &str, stats: &TextStats) -> Vec<Finding> {
+/// paragraph's statistics and findings share one segmentation; `text` is the same paragraph's
+/// raw text (the substring detectors read it directly).
+pub fn detect(text: &str, stats: &TextStats) -> Vec<Finding> {
     let mut out = Vec::new();
     out.extend(long_sentences(stats));
     out.extend(wordy_phrases(stats));
@@ -123,6 +162,8 @@ pub fn detect(_text: &str, stats: &TextStats) -> Vec<Finding> {
     out.extend(repeated_words(stats));
     out.extend(passive_voice(stats));
     out.extend(repeated_starts(stats));
+    out.extend(long_paragraphs(stats));
+    out.extend(weasel_phrases(text, stats));
     out
 }
 
@@ -152,15 +193,59 @@ fn long_sentences(stats: &TextStats) -> Vec<Finding> {
     out
 }
 
+/// A paragraph well past a comfortable length. The dominant script picks the measure, with the
+/// same `cjk*3 > words` heuristic as [`long_sentences`]: CJK-heavy paragraphs use the character
+/// rule, Latin ones the word rule. An empty paragraph (no tokens) is never flagged.
+fn long_paragraphs(stats: &TextStats) -> Vec<Finding> {
+    let mut out = Vec::new();
+    let words = stats.tokens.len();
+    let cjk = stats.tokens.iter().filter(|t| t.cjk).count();
+    let cjk_heavy = cjk * 3 > words;
+    let too_long = if cjk_heavy { stats.chars > MAX_PARA_CJK_CHARS } else { words > MAX_PARA_WORDS };
+    if !too_long {
+        return out;
+    }
+    let (Some(first), Some(last)) = (stats.tokens.first(), stats.tokens.last()) else { return out };
+    let measure = if cjk_heavy { format!("{} chars", stats.chars) } else { format!("{words} words") };
+    out.push(Finding {
+        kind: FindingKind::LongParagraph,
+        path: Vec::new(),
+        start: first.start,
+        end: last.end,
+        message: format!("Long paragraph: {measure}. Consider splitting it into paragraphs."),
+        suggestion: None,
+    });
+    out
+}
+
 /// Wordy phrases, matched case-insensitively on consecutive Latin tokens.
 fn wordy_phrases(stats: &TextStats) -> Vec<Finding> {
+    phrase_findings(
+        stats,
+        WORDY_PHRASES,
+        FindingKind::WordyPhrase,
+        |phrase| format!("Wordy phrase “{phrase}”"),
+        |fix| Some(if fix.is_empty() { "(delete)".to_string() } else { format!("Consider “{fix}”") }),
+    )
+}
+
+/// Match a table of multi-word phrases against consecutive Latin tokens, one finding per
+/// occurrence. Case-insensitivity comes for free: token text is lowercased at segmentation.
+/// `message` builds the wording from the phrase, `suggestion` from the table's second column.
+fn phrase_findings(
+    stats: &TextStats,
+    table: &[(&str, &str)],
+    kind: FindingKind,
+    message: impl Fn(&str) -> String,
+    suggestion: impl Fn(&str) -> Option<String>,
+) -> Vec<Finding> {
     let mut out = Vec::new();
     for ti in 0..stats.tokens.len() {
         let first = &stats.tokens[ti];
         if first.cjk {
             continue;
         }
-        for (phrase, fix) in WORDY_PHRASES {
+        for (phrase, fix) in table {
             let parts: Vec<&str> = phrase.split(' ').collect();
             let mut matched = true;
             for (k, part) in parts.iter().enumerate() {
@@ -177,12 +262,38 @@ fn wordy_phrases(stats: &TextStats) -> Vec<Finding> {
             }
             let Some(last) = stats.tokens.get(ti + parts.len() - 1) else { continue };
             out.push(Finding {
-                kind: FindingKind::WordyPhrase,
+                kind,
                 path: Vec::new(),
                 start: first.start,
                 end: last.end,
-                message: format!("Wordy phrase “{phrase}”"),
-                suggestion: Some(if fix.is_empty() { "(delete)".to_string() } else { format!("Consider “{fix}”") }),
+                message: message(phrase),
+                suggestion: suggestion(fix),
+            });
+        }
+    }
+    out
+}
+
+/// Vague attributions: claims with no named source. English matches token sequences via
+/// [`phrase_findings`]; Chinese matches raw byte substrings (CJK tokens are single characters,
+/// so multi-character phrases have no token run to match).
+fn weasel_phrases(text: &str, stats: &TextStats) -> Vec<Finding> {
+    let mut out = phrase_findings(
+        stats,
+        WEASEL_EN_PHRASES,
+        FindingKind::WeaselPhrase,
+        |phrase| format!("Vague phrase “{phrase}” — say who"),
+        |_| Some("Attribute the claim or drop it".to_string()),
+    );
+    for phrase in WEASEL_CN_PHRASES {
+        for (start, _) in text.match_indices(phrase) {
+            out.push(Finding {
+                kind: FindingKind::WeaselPhrase,
+                path: Vec::new(),
+                start,
+                end: start + phrase.len(),
+                message: format!("Vague phrase “{phrase}” — 写明具体来源"),
+                suggestion: Some("Attribute the claim or drop it".to_string()),
             });
         }
     }
@@ -350,9 +461,33 @@ mod tests {
     }
 
     #[test]
+    fn detects_chinese_weasel_phrase() {
+        let text = "有关部门表示，这个问题正在研究之中。";
+        let f = findings(text);
+        assert!(
+            f.iter().any(|f| f.kind == FindingKind::WeaselPhrase && &text[f.start..f.end] == "有关部门"),
+            "the finding anchors the exact phrase bytes"
+        );
+    }
+
+    #[test]
+    fn detects_english_weasel_phrase() {
+        let f = findings("Studies show that it works.");
+        assert!(f.iter().any(|f| f.kind == FindingKind::WeaselPhrase));
+    }
+
+    #[test]
+    fn detects_long_paragraph() {
+        let long = format!("{}end.", "word ".repeat(200));
+        assert!(findings(&long).iter().any(|f| f.kind == FindingKind::LongParagraph));
+        let short = findings("A short paragraph. Nothing here to flag at all.");
+        assert!(!short.iter().any(|f| f.kind == FindingKind::LongParagraph));
+    }
+
+    #[test]
     fn hostile_input_yields_findings_not_panics() {
         // Empty, lone punctuation, lone CJK, only objects: none may panic or divide by zero.
-        for t in ["", ".", "!!!", "。", "测试", "\u{FFFC}", "a", "- - -", "e.g."] {
+        for t in ["", ".", "!!!", "。", "测试", "\u{FFFC}", "a", "- - -", "e.g.", "有关部门。"] {
             let _ = findings(t);
         }
     }

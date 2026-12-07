@@ -143,8 +143,10 @@ pub fn build(body: &[ParaText], extra: &[ParaText]) -> InsightsReport {
     let top_words = top_words(&all_stats, 20);
 
     let mut findings: Vec<Finding> = Vec::new();
-    for (path, st) in &body_stats_per_para {
-        for mut f in detectors::detect("", st) {
+    // `body_stats_per_para` mirrors `body` one-to-one, so the zip pairs each paragraph's stats
+    // with its raw text — the substring detectors (vague phrases) need the original bytes.
+    for (p, (path, st)) in body.iter().zip(&body_stats_per_para) {
+        for mut f in detectors::detect(&p.text, st) {
             f.path = path.clone();
             findings.push(f);
         }
@@ -250,6 +252,8 @@ fn counts_by_kind(findings: &[Finding]) -> Vec<(FindingKind, usize)> {
         FindingKind::FillerAdverb,
         FindingKind::RepeatedWord,
         FindingKind::RepeatedStart,
+        FindingKind::LongParagraph,
+        FindingKind::WeaselPhrase,
     ];
     kinds
         .map(|k| {
