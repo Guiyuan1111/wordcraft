@@ -69,3 +69,10 @@ dominates, the Latin formulas return nothing rather than a nonsense grade.
   ```
 
   `--format` takes `text` (default), `markdown` or `html`; `--json` still prints the raw report.
+- **CSV export.** `report::to_csv` renders the summary (`section,key,value`) and the findings as
+  two RFC 4180 tables — CRLF rows, fields holding commas or quotes escaped — ready for a
+  spreadsheet; `--format` now also takes `csv`:
+
+  ```sh
+  wordcraft-cli insights report.docx --format csv --out findings.csv
+  ```

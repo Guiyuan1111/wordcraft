@@ -18,9 +18,9 @@ USAGE:
   wordcraft-cli run [--file F | --template T] --cmd 'id={json}' [--cmd …] [--save OUT] [--print]
                     [--author NAME]           run commands headlessly, then save (--author names
                                               who tracked changes and comments are by)
-  wordcraft-cli insights <file> [--json] [--format text|markdown|html] [--out PATH] [--notes]
+  wordcraft-cli insights <file> [--json] [--format text|markdown|html|csv] [--out PATH] [--notes]
                                               readability & writing-quality report (text,
-                                              markdown or HTML; --out writes a file, --notes
+                                              markdown, HTML or CSV; --out writes a file, --notes
                                               adds notes/text boxes)
   wordcraft-cli commands [--json]             list every command
   wordcraft-cli parity [--markdown]           feature-catalog parity
@@ -212,6 +212,7 @@ fn run(args: &[String]) -> Result<(), String> {
                     "text" => wordcraft_insights::report::to_text(&report),
                     "markdown" => wordcraft_insights::report::to_markdown(&report),
                     "html" => wordcraft_insights::report::to_html(&report),
+                    "csv" => wordcraft_insights::report::to_csv(&report),
                     other => return Err(format!("insights: unknown format {other}")),
                 };
                 if let Some(out) = arg_value(&rest, "--out") {
