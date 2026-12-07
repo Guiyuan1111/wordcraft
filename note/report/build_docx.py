@@ -26,6 +26,45 @@ OUT = 'note/report/开源软件阅读维护报告.docx'
 CN = '微软雅黑'
 MONO = 'Consolas'
 
+# Soft-wrap joining: the sources keep ~72-column soft wraps for git readability; merge them
+# back into single logical lines before rendering, or every wrapped line becomes its own
+# paragraph. Fenced code / headings / lists / tables / blockquotes / images are boundaries.
+STRUCT = re.compile(r'^(```|#{1,6}\s|[-*+]\s|\d+[.)]\s|\||>|!\[|<!--|\s*$)')
+
+
+def _needs_space(left: str, right: str) -> bool:
+    if not left or not right:
+        return False
+    a, b = left[-1], right[0]
+    return a.isascii() and a.isalnum() and (b.isascii() and (b.isalnum() or b in '/(:'))
+
+
+def join_soft_wraps(text: str) -> str:
+    out = []
+    in_code = False
+    for raw in text.split('\n'):
+        line = raw.rstrip()
+        if line.startswith('```'):
+            in_code = not in_code
+            out.append(line)
+            continue
+        # Blockquote lazy continuation: a `> …` line joins the previous `> …` line (the
+        # continuation's marker is dropped), so bold/code spans spanning wrapped lines work.
+        if not in_code and line.startswith('>') and out and out[-1].startswith('>'):
+            prev = out[-1]
+            cont = line[1:].lstrip()
+            out[-1] = prev + (' ' if _needs_space(prev, cont) else '') + cont
+            continue
+        if in_code or STRUCT.match(line):
+            out.append(line)
+            continue
+        if out and out[-1] and not STRUCT.match(out[-1]):
+            prev = out[-1]
+            out[-1] = prev + (' ' if _needs_space(prev, line.lstrip()) else '') + line.lstrip()
+        else:
+            out.append(line)
+    return '\n'.join(out)
+
 
 def set_cn(style, font=CN, size=None):
     style.font.name = 'Calibri'
@@ -92,7 +131,7 @@ def render(doc, path, top_heading=1):
     base = os.path.dirname(path)
     in_code, code_buf = False, []
     table_buf = []
-    for raw in open(path, encoding='utf-8').read().splitlines():
+    for raw in join_soft_wraps(open(path, encoding='utf-8').read()).splitlines():
         line = raw.rstrip()
         if line.startswith('```'):
             if in_code:
