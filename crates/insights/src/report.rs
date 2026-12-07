@@ -407,6 +407,76 @@ pub fn to_html(r: &InsightsReport) -> String {
     s
 }
 
+/// RFC 4180 CSV: the summary as a `section,key,value` table, then a blank line and the findings
+/// as a second table, so the report opens in a spreadsheet. Fields holding a comma, a quote, a
+/// newline or a leading space are wrapped in quotes with inner quotes doubled; rows end with
+/// `\r\n`.
+pub fn to_csv(r: &InsightsReport) -> String {
+    let mut s = String::new();
+    csv_row(&mut s, &["section", "key", "value"]);
+    csv_row(&mut s, &["summary", "words", &r.words.to_string()]);
+    csv_row(&mut s, &["summary", "latin_words", &r.latin_words.to_string()]);
+    csv_row(&mut s, &["summary", "cjk_chars", &r.cjk_chars.to_string()]);
+    csv_row(&mut s, &["summary", "characters", &r.characters.to_string()]);
+    csv_row(&mut s, &["summary", "sentences", &r.sentences.to_string()]);
+    csv_row(&mut s, &["summary", "paragraphs", &r.paragraphs.to_string()]);
+    csv_row(&mut s, &["summary", "avg_sentence_words", &r.avg_sentence_words.to_string()]);
+    csv_row(&mut s, &["summary", "avg_sentence_chars", &r.avg_sentence_chars.to_string()]);
+    csv_row(&mut s, &["summary", "flesch_score", &headline_score(&r.flesch)]);
+    csv_row(&mut s, &["summary", "flesch_label", &headline_label(&r.flesch)]);
+    csv_row(&mut s, &["summary", "grade_score", &headline_score(&r.grade)]);
+    csv_row(&mut s, &["summary", "grade_label", &headline_label(&r.grade)]);
+    csv_row(&mut s, &["summary", "cjk_chars_per_sentence", &headline_score(&r.cjk)]);
+    csv_row(&mut s, &["summary", "cjk_label", &headline_label(&r.cjk)]);
+    s.push_str("\r\n");
+    csv_row(&mut s, &["kind", "path", "start", "end", "message", "suggestion"]);
+    for f in &r.findings {
+        csv_row(&mut s, &[
+            &format!("{:?}", f.kind),
+            // Same `{:?}` block-path rendering as `to_text` (`[0]`, `[0, 1, 2]`).
+            &format!("{:?}", f.path),
+            &f.start.to_string(),
+            &f.end.to_string(),
+            &f.message,
+            f.suggestion.as_deref().unwrap_or(""),
+        ]);
+    }
+    s
+}
+
+/// One CSV cell, RFC 4180 style: quoted, with inner quotes doubled, when the value holds a
+/// comma, a quote, a newline or a leading space.
+fn csv_field(value: &str) -> String {
+    let needs_quotes = value.contains(',')
+        || value.contains('"')
+        || value.contains('\n')
+        || value.contains('\r')
+        || value.starts_with(' ');
+    if needs_quotes {
+        format!("\"{}\"", value.replace('"', "\"\""))
+    } else {
+        value.to_string()
+    }
+}
+
+fn csv_row(out: &mut String, cells: &[&str]) {
+    for (i, cell) in cells.iter().enumerate() {
+        if i > 0 {
+            out.push(',');
+        }
+        out.push_str(&csv_field(cell));
+    }
+    out.push_str("\r\n");
+}
+
+fn headline_score(h: &Option<Headline>) -> String {
+    h.as_ref().map(|x| x.score.to_string()).unwrap_or_default()
+}
+
+fn headline_label(h: &Option<Headline>) -> String {
+    h.as_ref().map(|x| x.label.clone()).unwrap_or_default()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -451,5 +521,52 @@ mod tests {
         let r = build(&body, &extra);
         assert!(r.findings.is_empty(), "findings stay body-only");
         assert!(r.words > body[0].text.split_whitespace().count());
+    }
+
+    #[test]
+    fn csv_escapes_quotes_and_commas() {
+        let mut r = build(&[], &[]);
+        r.findings.push(Finding {
+            kind: FindingKind::WeaselPhrase,
+            path: vec![0, 1],
+            start: 3,
+            end: 9,
+            message: "He said \"hi, there\" loudly".into(),
+            suggestion: None,
+        });
+        let csv = to_csv(&r);
+        assert!(
+            csv.contains("\"He said \"\"hi, there\"\" loudly\""),
+            "quotes double and the field is wrapped"
+        );
+        assert!(csv.contains("\"[0, 1]\""), "the path is quoted because it holds commas");
+    }
+
+    #[test]
+    fn csv_summary_and_findings_sections() {
+        let paras = vec![ParaText {
+            path: vec![0],
+            text: "Due to the fact that the report was written by the committee, it was long.".into(),
+        }];
+        let r = build(&paras, &[]);
+        let csv = to_csv(&r);
+        assert!(csv.contains("section,key,value"), "the summary table names its columns");
+        assert!(csv.contains(&format!("summary,words,{}", r.words)), "the words row carries the count");
+        assert!(csv.contains("kind,path,start,end,message,suggestion"), "the findings table names its columns");
+        assert!(csv.lines().any(|l| l.starts_with("WordyPhrase,")), "each finding gets a row");
+    }
+
+    #[test]
+    fn csv_empty_findings_header_only() {
+        let r = build(&[], &[]);
+        let csv = to_csv(&r);
+        let lines: Vec<&str> = csv.lines().collect();
+        assert_eq!(lines.first(), Some(&"section,key,value"));
+        assert_eq!(lines.get(15), Some(&""), "one blank line separates the two tables");
+        assert_eq!(
+            lines.last(),
+            Some(&"kind,path,start,end,message,suggestion"),
+            "no finding rows follow the header"
+        );
     }
 }
