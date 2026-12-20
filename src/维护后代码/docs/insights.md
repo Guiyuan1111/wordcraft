@@ -21,9 +21,9 @@ nothing below `engine`).
 |---|---|
 | Document | words (Latin words + CJK characters), characters, sentences, paragraphs, estimated reading and speaking time |
 | Readability | Flesch Reading Ease with a plain-language band, and the school-grade band averaged over Flesch-Kincaid, Gunning Fog, SMOG, Coleman-Liau and ARI |
-| Sentence length | a nine-bucket histogram (1–5, 6–10, …, 46+ words) and the five longest sentences, clickable in the panel |
+| Sentence length | a nine-bucket histogram (1–5, 6–10, …, 41–45 words) and the five longest sentences, clickable in the panel |
 | Top words | the 20 most frequent content words (stop words removed, Latin only) |
-| Issues | long sentences, passive voice, wordy phrases, filler adverbs, repeated words, repeated sentence openers — each with a message and a click-to-jump range |
+| Issues | long sentences, passive voice, wordy phrases, filler adverbs, repeated words, repeated sentence openers, long paragraphs, vague phrases — each with a message and a click-to-jump range |
 
 Mixed Latin/CJK text is measured with both traditions: words for the Latin runs, characters per
 sentence for CJK (the measure Chinese style guides use). When a document is too short, or CJK
@@ -53,10 +53,10 @@ dominates, the Latin formulas return nothing rather than a nonsense grade.
   sentence: ≤20 "Easy read · short sentences", ≤35 "Moderate · general audience", ≤50
   "Dense · high-school level", otherwise "Heavy · academic/professional". It fills the report's
   `cjk` field (the Latin `grade` stays `None` for these documents), shows in the panel's
-  Readability section, and renders as a `CJK band` row in every output format.
-- **Two new detectors.** Long paragraphs (above 150 words when Latin-dominant, above 320
-  non-whitespace characters when CJK-dominant) are flagged with their full range; vague
-  attributions — "studies show", "it is widely known" and seven more English phrases, plus
+  Readability section, and renders as a `CJK band` row in the Markdown/HTML outputs (the text report prints `cjk band: …`; CSV carries `cjk_chars_per_sentence` / `cjk_label`).
+- **Two new detectors.** Long paragraphs (above 150 words in Latin-dominant paragraphs, above 320
+  characters excluding newlines in CJK-heavy ones — `cjk*3 > words`) are flagged with their full range; vague
+  attributions — "studies show", "it is widely known" and six more English phrases, plus
   twelve Chinese ones ("有关部门", "据统计", "众所周知", …) — are reported per occurrence with
   the suggestion "Attribute the claim or drop it". The Issues list now has eight kinds.
 - **HTML export and CLI `--out`/`--format`.** `report::to_html` renders a standalone document
