@@ -1,7 +1,7 @@
 # WordCraft 阅读维护实践计划
 
 - 上游项目：https://github.com/storytold/wordcraft （fork：https://github.com/Guiyuan1111/wordcraft ）
-- 上游基线 commit：`eb01593`（master 分支第一版 = 初始代码版本）
+- 上游基线 commit：`initial` 标签（master 分支第一版 = 初始代码版本）
 - 本地基线版本号：0.5.0（`Cargo.toml` workspace.package.version）
 
 ## 任务分解与提交编号约定
@@ -26,7 +26,7 @@
 
 ## 分支与版本
 
-- `master`：3 个版本 —— ① 初始代码（`eb01593`）② 标注完成后 ③ 维护完成后。
+- `master`：3 个版本 —— ① 初始代码（`initial` 标签）② 标注完成后 ③ 维护完成后。
 - `personal`：按阅读维护过程持续细粒度提交（≥ 30 个），每个阶段完成点以 squash merge 汇入 master。
 - 版本号：维护完成后 workspace 版本 0.5.0 → 0.6.0（`note/release/0.6.0.md`）。
 
