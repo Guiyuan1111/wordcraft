@@ -1,8 +1,8 @@
 # 源代码目录（三个版本快照）
 
-本目录按课程实践提交要求收录 WordCraft 的三个版本源代码快照。每个子目录都是对应 master 提交的完整源码树（由 `git archive` 自对应标签导出，仅排除 `src/` 自身以免递归；含 `crates/`、`apps/`、`xtask/`、`contributors/`、`assets/`、`docs/`、`packaging/`、`.github/`、`.cargo/`、`Cargo.toml`、`Cargo.lock`、`AGENTS.md`、`README.md`、`ROADMAP.md`、许可证与 `ATTRIBUTION.md` 等；标注版与维护版另含 `note/`），与标签内容逐文件一致。
+本目录按课程实践提交要求收录 WordCraft 的三个版本源代码快照。每个子目录都是对应 master 版本的完整源码树（由 `git archive` 自对应标签导出，仅排除 `src/` 自身以免递归；含 `crates/`、`apps/`、`xtask/`、`contributors/`、`assets/`、`docs/`、`packaging/`、`.github/`、`.cargo/`、`Cargo.toml`、`Cargo.lock`、`AGENTS.md`、`README.md`、`ROADMAP.md`、许可证与 `ATTRIBUTION.md` 等；标注版与维护版另含 `note/`），与标签内容逐文件一致。
 
-| 目录 | 版本 | master 提交 | 标签 | 文件数 | 说明 |
+| 目录 | 版本 | master 版本 | 标签 | 文件数 | 说明 |
 |---|---|---|---|---:|---|
 | `原始代码/` | v0.5.0（上游原样） | `eb01593` | `initial` | 356 | fork 时的原始代码，未做改动 |
 | `标注后代码/` | v0.5.0-annotated | `9df9b67` | `annotated` | 359 | `crates/layout` 8 个产品源文件 +2,047 行中文标注，含 `note/` 泛读与精读笔记 |
