@@ -39,7 +39,7 @@
 
 - R/A/F 三阶段全部完成；全工作区测试 1,118 通过 / 0 失败 / 1 忽略（261220 实测
   `cargo test --workspace`，45 个测试套件；v0.6.0 时点记录见 `note/report/验证记录-0.6.0.md`）。
-- `master` 三版本：① `eb01593` 初始 → ② `5f62ee2` 标注（layout +2,047 行中文注释）→
+- `master` 三版本：① `eb01593` 初始 → ② `9df9b67` 标注（layout +2,047 行中文注释）→
   ③ 维护版 v0.7.0（squash 合入，标签 `v0.7.0`）。
 - `personal` 全过程细粒度提交 ≥50 个（截至 261220 实测 `git rev-list --count eb01593..personal`）。
 - 版本号已升 0.7.0，发布说明在 `note/release/0.7.0.md`；报告底稿与 docx 在 `note/report/`；
