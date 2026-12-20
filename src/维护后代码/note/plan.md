@@ -41,6 +41,6 @@
   `cargo test --workspace`，45 个测试套件；v0.6.0 时点记录见 `note/report/验证记录-0.6.0.md`）。
 - `master` 三版本：① `1d4f741` 初始 → ② `9a48986` 标注（layout +2,047 行中文注释）→
   ③ 维护版 v0.7.0（squash 合入，标签 `v0.7.0`）。
-- `personal` 全过程细粒度提交 48 个（`git rev-list --count 1d4f741..personal`）。
+- `personal` 全过程细粒度提交 ≥50 个（截至 261220 实测 `git rev-list --count 1d4f741..personal`）。
 - 版本号已升 0.7.0，发布说明在 `note/release/0.7.0.md`；报告底稿与 docx 在 `note/report/`；
   根目录 `src/` 收录三版本完整源码快照（见 `src/README.md`）。
