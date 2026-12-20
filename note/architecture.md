@@ -85,6 +85,6 @@ ribbon 界面、样式、表格、修订、引用、邮件合并；读写 .docx�
 
 ## 6. 与上游文档的差异（阅读发现）
 
-- `docs/architecture.md` 称 15 crates，实际初始 16 个（`metafile` 未列入文档层表）；v0.7.0 为
-  17 个（新增 `insights`）。
+- 初始版 `docs/architecture.md` 称 15 crates，实际初始 16 个（`metafile` 未列入文档层表）；
+  v0.7.0 为 17 个（新增 `insights`，本次已同步更新该文档）。
 - `docs/architecture.md` 的行数统计不含测试文件（如 layout 表写 9.6k，实测初始全目录 12,628）。
