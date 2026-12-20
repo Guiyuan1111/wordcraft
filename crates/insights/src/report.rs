@@ -43,7 +43,7 @@ pub struct WordFreq {
 /// One bucket of the sentence-length histogram.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct Bucket {
-    /// Upper bound in words (`5`, `10`, … `45`, the last bucket is "46+").
+    /// Upper bound in words (`5`, `10`, … `45`).
     pub upto: u32,
     pub count: usize,
 }
@@ -194,7 +194,7 @@ fn is_table_path(path: &[u32]) -> bool {
     path.len() > 1
 }
 
-/// Nine-bucket sentence-length histogram: 1–5, 6–10, …, 41–45, 46+ words.
+/// Nine-bucket sentence-length histogram: 1–5, 6–10, …, 41–45 words.
 fn histogram(lengths: &[usize]) -> Vec<Bucket> {
     let mut out = Vec::new();
     for k in 0..9u32 {
