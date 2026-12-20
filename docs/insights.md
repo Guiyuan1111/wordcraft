@@ -10,7 +10,7 @@ nothing below `engine`).
 - **Desktop app** — Review › Proofing › **Writing Insights** opens the side panel. The panel
   refreshes itself whenever the document changes (the report is cached against the document
   revision, so scrolling and selecting never recompute it).
-- **CLI** — `wordcraft-cli insights <file> [--json] [--notes] [--format text|markdown|html] [--out <file>]` prints the report or writes it to a file.
+- **CLI** — `wordcraft-cli insights <file> [--json] [--notes] [--format text|markdown|html|csv] [--out <file>]` prints the report or writes it to a file.
 - **Command bus** — the `review.insights` command (`{"includeTextBoxes": true|false}`) returns the
   report as JSON, with every finding annotated `pos: {story, path, off}` for jump-to-source.
 - **MCP** — `review.insights` is exposed like every other command.
@@ -68,7 +68,7 @@ dominates, the Latin formulas return nothing rather than a nonsense grade.
   wordcraft-cli insights report.docx --format markdown                  # to stdout
   ```
 
-  `--format` takes `text` (default), `markdown` or `html`; `--json` still prints the raw report.
+  `--format` takes `text` (default), `markdown`, `html` or `csv`; `--json` still prints the raw report.
 - **CSV export.** `report::to_csv` renders the summary (`section,key,value`) and the findings as
   two RFC 4180 tables — CRLF rows, fields holding commas or quotes escaped — ready for a
   spreadsheet; `--format` now also takes `csv`:
