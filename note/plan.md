@@ -1,7 +1,7 @@
 # WordCraft 阅读维护实践计划
 
 - 上游项目：https://github.com/storytold/wordcraft （fork：https://github.com/Guiyuan1111/wordcraft ）
-- 上游基线 commit：`1d4f741`（master 分支第一版 = 初始代码版本）
+- 上游基线 commit：`eb01593`（master 分支第一版 = 初始代码版本）
 - 本地基线版本号：0.5.0（`Cargo.toml` workspace.package.version）
 
 ## 任务分解与提交编号约定
@@ -26,7 +26,7 @@
 
 ## 分支与版本
 
-- `master`：3 个版本 —— ① 初始代码（`1d4f741`）② 标注完成后 ③ 维护完成后。
+- `master`：3 个版本 —— ① 初始代码（`eb01593`）② 标注完成后 ③ 维护完成后。
 - `personal`：按阅读维护过程持续细粒度提交（≥ 30 个），每个阶段完成点以 squash merge 汇入 master。
 - 版本号：维护完成后 workspace 版本 0.5.0 → 0.6.0 → 0.7.0（`note/release/0.6.0.md`、
   `note/release/0.7.0.md`）。
@@ -39,8 +39,8 @@
 
 - R/A/F 三阶段全部完成；全工作区测试 1,118 通过 / 0 失败 / 1 忽略（261220 实测
   `cargo test --workspace`，45 个测试套件；v0.6.0 时点记录见 `note/report/验证记录-0.6.0.md`）。
-- `master` 三版本：① `1d4f741` 初始 → ② `9a48986` 标注（layout +2,047 行中文注释）→
+- `master` 三版本：① `eb01593` 初始 → ② `2492288` 标注（layout +2,047 行中文注释）→
   ③ 维护版 v0.7.0（squash 合入，标签 `v0.7.0`）。
-- `personal` 全过程细粒度提交 ≥50 个（截至 261220 实测 `git rev-list --count 1d4f741..personal`）。
+- `personal` 全过程细粒度提交 ≥50 个（截至 261220 实测 `git rev-list --count eb01593..personal`）。
 - 版本号已升 0.7.0，发布说明在 `note/release/0.7.0.md`；报告底稿与 docx 在 `note/report/`；
   根目录 `src/` 收录三版本完整源码快照（见 `src/README.md`）。
