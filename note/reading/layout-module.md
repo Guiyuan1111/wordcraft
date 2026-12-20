@@ -1,22 +1,24 @@
 # 关键模块精读笔记：`crates/layout`（排版引擎）
 
-> 精读对象：12,628 行（非测试约 9,200 行），本文为标注工作与报告"关键模块详细设计"的底稿。
+> 精读对象：初始版 `crates/layout` 全 crate 12,628 行（8 个产品源文件 9,190 行 + `tests.rs`
+> 2,987 行 + `tests_bidi.rs` 451 行）；标注后 14,675 行（8 个产品源文件 11,237 行，+2,047 行
+> 纯注释）。本文为标注工作与报告"关键模块详细设计"的底稿，下表为标注前（initial）行数。
 
 ## 0. 模块职责与文件构成
 
 把 `Document` 变成"页"。输入文档模型，输出页面项（`Placed`）与显示列表（`Draw`）。
 
-| 文件 | 行数 | 职责 |
-|---|---|---|
-| `lib.rs` | 2,085 | 分页主循环：节→页/栏、表格落位、keep/widow 规则、页眉页脚、缓存 |
-| `para.rs` | 1,833 | 段落→行：run 解析、整形、cluster、first-fit 断行、制表位、对齐/缩排 |
-| `math.rs` | 2,240 | 公式排版：OMML 树→二维槽位、 stretchy 符号伸展、自动编号 |
-| `display.rs` | 1,233 | 页→`Vec<Draw>` 显示列表：修订颜色、格式标记、裁剪 |
-| `table.rs` | 1,010 | 表格布局：列宽测量/autofit、行跨页拆分 `split_row`、边框区域 |
-| `hit.rs` | 593 | 点↔位置：光标几何、选区矩形、行导航（含双向文本） |
-| `kinsoku.rs` | 103 | 东亚禁则（行首行尾禁排字符表） |
-| `fields.rs` | 93 | 布局期字段上下文（PAGE/NUMPAGES、脚注编号） |
-| `tests.rs`+`tests_bidi.rs` | 3,438 | 单元/属性测试（proptest） |
+| 文件 | 初始行数 | 标注后行数 | 职责 |
+|---|---|---|---|
+| `lib.rs` | 2,085 | 2,558 | 分页主循环：节→页/栏、表格落位、keep/widow 规则、页眉页脚、缓存 |
+| `para.rs` | 1,833 | 2,338 | 段落→行：run 解析、整形、cluster、first-fit 断行、制表位、对齐/缩排 |
+| `math.rs` | 2,240 | 2,553 | 公式排版：OMML 树→二维槽位、 stretchy 符号伸展、自动编号 |
+| `display.rs` | 1,233 | 1,489 | 页→`Vec<Draw>` 显示列表：修订颜色、格式标记、裁剪 |
+| `table.rs` | 1,010 | 1,257 | 表格布局：列宽测量/autofit、行跨页拆分 `split_row`、边框区域 |
+| `hit.rs` | 593 | 766 | 点↔位置：光标几何、选区矩形、行导航（含双向文本） |
+| `kinsoku.rs` | 103 | 140 | 东亚禁则（行首行尾禁排字符表） |
+| `fields.rs` | 93 | 136 | 布局期字段上下文（PAGE/NUMPAGES、脚注编号） |
+| `tests.rs`+`tests_bidi.rs` | 3,438 | 3,438 | 单元测试（130 个 `#[test]`，未标注；本 crate 无 proptest） |
 
 ## 1. 业务流程（一次完整排版）
 
@@ -94,5 +96,5 @@ layout(doc, cache, opts)                      [lib.rs:1107]
 4. **浮点比较带 epsilon**：`x + adv <= right_edge + 0.01`、`y <= top + 0.01`——
    排版里 0.01pt 是约定的几何噪声容差。
 5. **Arc 化布局结果**：`Arc<ParaLayout>` 在页面项/缓存/index 间共享，页重绘零拷贝。
-6. **测试即规格**：`tests.rs` 用真实 Word 产出文件对拍（注释常引 docxide-pdf fixtures）；
-   proptest 保证"任意文档不 panic"。
+6. **测试即规格**：`tests.rs` 的用例常以 Word 的实测行为为基准（注释注明 "Measured in Word"）；
+   另有 `hostile_*_never_panic` 一类敌意用例保证"畸形输入不 panic"（本 crate 无 proptest）。

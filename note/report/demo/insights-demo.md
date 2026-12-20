@@ -1,0 +1,5 @@
+# Writing Insights Demo
+
+It is widely known that writers often ignore the paragraph as a unit, and many people say that paragraphs grow long without stopping. Writers keep adding ideas to the same block of text. Readers often lose the point of a long paragraph. Researchers believe that writers should split long text into smaller paragraphs that readers can scan quickly. Many writers believe that splitting text is extra work. The extra work is small. The benefit for readers is large. Short paragraphs give readers clear points to rest and think. Short paragraphs make the structure easy to see. Readers often skip long blocks of text completely. Writers who often publish long blocks often lose readers completely. Writers often want readers to stay with the text from the first line to the last. Readers like short paragraphs. Writers like short paragraphs too. Short paragraphs are easy to start. Short paragraphs are easy to finish. Long blocks are hard to read. Long blocks are easy to skip.
+
+The committee met due to the fact that the deadline was very near. Two interns wrote the plan, and nobody reviewed the plan before submission.
